@@ -95,7 +95,7 @@ Después de instalar, cerrar la terminal y abrirla de nuevo.
 ### Paso 2. Descargar el proyecto
 
 ```bash
-git clone https://github.com/TU_USUARIO/TechUStart_Terraform_Azure.git
+git clone https://github.com/DevBrandonArellano/TechUStart_Terraform_Azure.git
 cd TechUStart_Terraform_Azure
 ```
 
