@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>TechUStart · Lista de tareas</title>
+  <style>
+    :root {
+      --bg: #f3f5fa;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --subtle: #9ca3af;
+      --border: #e5e7eb;
+      --hover: #f9fafb;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --primary-text: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --subtle: #64748b;
+        --border: #334155;
+        --hover: #273449;
+        --primary: #3b82f6;
+        --primary-dark: #2563eb;
+        --primary-soft: #1e3a8a;
+        --primary-text: #bfdbfe;
+        --success: #22c55e;
+        --danger: #f87171;
+        --danger-soft: #450a0a;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px 24px;
+    }
+    main {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+
+    /* Encabezado */
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
+    .date { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .badge {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Progreso */
+    .progress { margin: 20px 0 22px; }
+    .progress-info { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    .progress-bar { height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--success)); border-radius: 999px; transition: width 0.35s ease; }
+
+    /* Formulario */
+    form { display: flex; gap: 8px; margin-bottom: 18px; }
+    .field { position: relative; flex: 1; }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .char-count { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: var(--subtle); pointer-events: none; }
+    button { cursor: pointer; border: none; border-radius: 10px; font: inherit; }
+    button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .add { background: var(--primary); color: #fff; padding: 0 20px; font-weight: 600; transition: background 0.15s, opacity 0.15s; }
+    .add:hover:not(:disabled) { background: var(--primary-dark); }
+    .add:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Filtros */
+    .filters { display: flex; gap: 4px; padding: 4px; background: var(--bg); border-radius: 10px; margin-bottom: 8px; }
+    .filters button { flex: 1; background: transparent; color: var(--muted); padding: 8px 10px; font-size: 0.9rem; font-weight: 500; transition: background 0.15s, color 0.15s; }
+    .filters button:hover { color: var(--text); }
+    .filters button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+    .count { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--border); font-size: 0.75rem; }
+    .filters button.active .count { background: var(--primary-soft); color: var(--primary-text); }
+
+    /* Lista */
+    ul { list-style: none; margin: 0; padding: 0; }
+    li.item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 8px;
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px;
+      animation: appear 0.2s ease;
+      transition: background 0.15s;
+    }
+    li.item:hover { background: var(--hover); }
+    li.item:last-child { border-bottom: none; }
+    @keyframes appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+    .check {
+      appearance: none;
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      margin: 0;
+      border: 2px solid var(--subtle);
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .check::after { content: "✓"; color: #fff; font-size: 0.8rem; font-weight: 700; transform: scale(0); transition: transform 0.15s; }
+    .check:checked { background: var(--success); border-color: var(--success); }
+    .check:checked::after { transform: scale(1); }
+    .check:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    .text { flex: 1; word-break: break-word; cursor: text; line-height: 1.4; }
+    li.done .text { text-decoration: line-through; color: var(--subtle); }
+    .edit { flex: 1; padding: 6px 10px !important; font-size: 1rem !important; }
+
+    .actions { display: flex; gap: 2px; opacity: 0; transition: opacity 0.15s; }
+    li.item:hover .actions, li.item:focus-within .actions { opacity: 1; }
+    @media (hover: none) { .actions { opacity: 1; } }
+    .icon-btn { background: transparent; color: var(--muted); width: 32px; height: 32px; display: grid; place-content: center; font-size: 1rem; border-radius: 8px; }
+    .icon-btn:hover { background: var(--border); color: var(--text); }
+    .icon-btn.delete:hover { background: var(--danger-soft); color: var(--danger); }
+
+    .empty { text-align: center; color: var(--muted); padding: 36px 0 28px; }
+    .empty-icon { font-size: 2.2rem; margin-bottom: 8px; }
+    .empty p { margin: 0; }
+    .empty small { color: var(--subtle); }
+
+    /* Pie de la tarjeta */
+    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
+    .link { background: transparent; color: var(--muted); padding: 4px 6px; font-size: 0.85rem; }
+    .link:hover:not(:disabled) { color: var(--danger); }
+    .link:disabled { opacity: 0.4; cursor: default; }
+    .hint { margin: 14px 0 0; text-align: center; font-size: 0.78rem; color: var(--subtle); }
+    kbd { font-family: inherit; font-size: 0.72rem; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); }
+
+    /* Pie de página con la versión */
+    .site-footer { margin-top: 20px; text-align: center; font-size: 0.8rem; color: var(--subtle); line-height: 1.6; }
+    .version { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--card); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; color: var(--muted); }
+
+    /* Aviso para deshacer */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 120px);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #111827;
+      color: #f9fafb;
+      padding: 12px 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      font-size: 0.9rem;
+      transition: transform 0.25s ease;
+      max-width: calc(100% - 32px);
+    }
+    .toast.show { transform: translate(-50%, 0); }
+    .toast button { background: transparent; color: #93c5fd; font-weight: 600; padding: 4px 6px; }
+
+    @media (max-width: 480px) {
+      body { padding-top: 20px; }
+      main { padding: 20px; }
+      .count { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Lista de tareas</h1>
+        <p class="date" id="date"></p>
+      </div>
+      <span class="badge">Azure · Apache</span>
+    </header>
+
+    <section class="progress" aria-label="Progreso">
+      <div class="progress-info">
+        <span id="progress-text">Sin tareas todavía</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </section>
+
+    <form id="form" autocomplete="off">
+      <div class="field">
+        <input id="input" type="text" placeholder="¿Qué hay que hacer?" maxlength="120" aria-label="Nueva tarea">
+        <span class="char-count" id="char-count"></span>
+      </div>
+      <button class="add" id="add" type="submit" disabled>Agregar</button>
+    </form>
+
+    <nav class="filters" aria-label="Filtrar tareas">
+      <button type="button" data-filter="all" class="active" aria-pressed="true">Todas<span class="count" id="count-all">0</span></button>
+      <button type="button" data-filter="pending" aria-pressed="false">Pendientes<span class="count" id="count-pending">0</span></button>
+      <button type="button" data-filter="done" aria-pressed="false">Completadas<span class="count" id="count-done">0</span></button>
+    </nav>
+
+    <ul id="list" aria-live="polite"></ul>
+
+    <div class="card-footer">
+      <span id="counter"></span>
+      <button type="button" class="link" id="clear">Borrar completadas</button>
+    </div>
+
+    <p class="hint">Doble clic en una tarea para editarla · <kbd>Enter</kbd> guarda · <kbd>Esc</kbd> cancela</p>
+  </main>
+
+  <footer class="site-footer">
+    <div>TechUStart · Servidor de desarrollo desplegado con Terraform en Azure</div>
+    <div><span class="version" id="version"></span></div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toast-text"></span>
+    <button type="button" id="undo">Deshacer</button>
+  </div>
+
+  <script>
+    const APP_VERSION = "1.1.0";
+    const STORAGE_KEY = "techustart-todos";
+
+    const $ = function (id) { return document.getElementById(id); };
+    const form = $("form");
+    const input = $("input");
+    const addButton = $("add");
+    const list = $("list");
+    const filterButtons = document.querySelectorAll("[data-filter]");
+    const toast = $("toast");
+
+    let todos = load();
+    let filter = "all";
+    let lastDeleted = null;
+    let toastTimer = null;
+
+    $("version").textContent = "v" + APP_VERSION;
+    const today = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+    $("date").textContent = today.charAt(0).toUpperCase() + today.slice(1);
+
+    function load() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch (e) { return []; }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    }
+
+    function emptyMessage() {
+      if (todos.length === 0) return ["📝", "Aún no hay tareas", "Escribe la primera arriba y pulsa Enter."];
+      if (filter === "pending") return ["🎉", "¡Todo listo!", "No te quedan tareas pendientes."];
+      if (filter === "done") return ["⏳", "Nada completado todavía", "Marca una tarea para verla aquí."];
+      return ["📝", "Aún no hay tareas", ""];
+    }
+
+    function renderEmpty() {
+      const msg = emptyMessage();
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.innerHTML = '<div class="empty-icon"></div><p></p><small></small>';
+      li.children[0].textContent = msg[0];
+      li.children[1].textContent = msg[1];
+      li.children[2].textContent = msg[2];
+      list.appendChild(li);
+    }
+
+    function startEdit(li, todo, textEl) {
+      const field = document.createElement("input");
+      field.type = "text";
+      field.className = "edit";
+      field.value = todo.text;
+      field.maxLength = 120;
+      field.setAttribute("aria-label", "Editar tarea");
+      li.replaceChild(field, textEl);
+      field.focus();
+      field.select();
+
+      let finished = false;
+      function finish(commit) {
+        if (finished) return;
+        finished = true;
+        const value = field.value.trim();
+        if (commit && value) todo.text = value;
+        save();
+        render();
+      }
+      field.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") finish(true);
+        if (event.key === "Escape") finish(false);
+      });
+      field.addEventListener("blur", function () { finish(true); });
+    }
+
+    function renderItem(todo) {
+      const li = document.createElement("li");
+      li.className = "item" + (todo.done ? " done" : "");
+
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.className = "check";
+      check.checked = todo.done;
+      check.setAttribute("aria-label", "Marcar como completada: " + todo.text);
+      check.addEventListener("change", function () {
+        todo.done = check.checked;
+        save();
+        render();
+      });
+
+      const text = document.createElement("span");
+      text.className = "text";
+      text.textContent = todo.text;
+      text.title = "Doble clic para editar";
+      text.addEventListener("dblclick", function () { startEdit(li, todo, text); });
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "icon-btn";
+      edit.title = "Editar";
+      edit.setAttribute("aria-label", "Editar tarea");
+      edit.textContent = "✎";
+      edit.addEventListener("click", function () { startEdit(li, todo, text); });
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "icon-btn delete";
+      del.title = "Eliminar";
+      del.setAttribute("aria-label", "Eliminar tarea");
+      del.textContent = "✕";
+      del.addEventListener("click", function () { removeTodo(todo); });
+
+      actions.append(edit, del);
+      li.append(check, text, actions);
+      return li;
+    }
+
+    function render() {
+      const done = todos.filter(function (t) { return t.done; }).length;
+      const pending = todos.length - done;
+      const pct = todos.length ? Math.round((done / todos.length) * 100) : 0;
+
+      list.innerHTML = "";
+      const visible = todos.filter(function (t) {
+        if (filter === "pending") return !t.done;
+        if (filter === "done") return t.done;
+        return true;
+      });
+      if (visible.length === 0) renderEmpty();
+      visible.forEach(function (todo) { list.appendChild(renderItem(todo)); });
+
+      $("count-all").textContent = todos.length;
+      $("count-pending").textContent = pending;
+      $("count-done").textContent = done;
+      $("counter").textContent = pending + (pending === 1 ? " tarea pendiente" : " tareas pendientes");
+      $("clear").disabled = done === 0;
+
+      $("progress-fill").style.width = pct + "%";
+      $("progress-bar").setAttribute("aria-valuenow", pct);
+      $("progress-pct").textContent = pct + "%";
+      $("progress-text").textContent = todos.length
+        ? done + " de " + todos.length + " completadas"
+        : "Sin tareas todavía";
+    }
+
+    function showToast(message, canUndo) {
+      $("toast-text").textContent = message;
+      $("undo").hidden = !canUndo;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 5000);
+    }
+
+    function removeTodo(todo) {
+      const index = todos.indexOf(todo);
+      lastDeleted = { items: [{ todo: todo, index: index }] };
+      todos.splice(index, 1);
+      save();
+      render();
+      showToast("Tarea eliminada", true);
+    }
+
+    function updateInputState() {
+      const length = input.value.length;
+      addButton.disabled = input.value.trim() === "";
+      $("char-count").textContent = length > 90 ? length + "/120" : "";
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      todos.unshift({ id: Date.now(), text: text, done: false });
+      input.value = "";
+      updateInputState();
+      if (filter === "done") setFilter("all");
+      save();
+      render();
+      input.focus();
+    });
+
+    input.addEventListener("input", updateInputState);
+
+    function setFilter(value) {
+      filter = value;
+      filterButtons.forEach(function (b) {
+        const active = b.dataset.filter === value;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active);
+      });
+      render();
+    }
+
+    filterButtons.forEach(function (button) {
+      button.addEventListener("click", function () { setFilter(button.dataset.filter); });
+    });
+
+    $("clear").addEventListener("click", function () {
+      const removed = [];
+      todos.forEach(function (t, i) { if (t.done) removed.push({ todo: t, index: i }); });
+      if (!removed.length) return;
+      lastDeleted = { items: removed };
+      todos = todos.filter(function (t) { return !t.done; });
+      save();
+      render();
+      showToast(removed.length === 1 ? "1 tarea borrada" : removed.length + " tareas borradas", true);
+    });
+
+    $("undo").addEventListener("click", function () {
+      if (!lastDeleted) return;
+      lastDeleted.items.forEach(function (entry) {
+        todos.splice(Math.min(entry.index, todos.length), 0, entry.todo);
+      });
+      lastDeleted = null;
+      save();
+      render();
+      showToast("Acción deshecha", false);
+    });
+
+    render();
+    input.focus();
+  </script>
+</body>
+</html>

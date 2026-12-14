@@ -1,0 +1,2 @@
+# Saltos de línea LF siempre: el script de arranque corre en Linux y falla con CRLF.
+* text=auto eol=lf

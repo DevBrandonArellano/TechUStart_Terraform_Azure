@@ -1,0 +1,17 @@
+#!/bin/bash
+# Script de arranque (custom_data / cloud-init). Corre una sola vez, como root,
+# la primera vez que se enciende la VM.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+# 1. Instalar el servidor web Apache.
+sudo apt update && sudo apt install apache2 -y
+
+# 2. Publicar la app To-Do en la raíz de Apache.
+cat > /var/www/html/index.html <<'TODO_APP_HTML'
+${index_html}
+TODO_APP_HTML
+
+# 3. Dejar Apache activo y arrancando con el sistema.
+sudo systemctl enable apache2
+sudo systemctl restart apache2
